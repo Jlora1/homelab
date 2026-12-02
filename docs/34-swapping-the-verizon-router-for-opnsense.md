@@ -152,6 +152,29 @@ DHCP Server . . . : 192.168.1.1
 DNS Servers . . . : 192.168.1.187
 ```
 
+## Follow-up (2026-12-01): Wi-Fi "Down" Because of a Second Router
+
+Wi-Fi and web pages stopped working. From the wired PC:
+
+```
+ping 192.168.1.1      # replies
+ping 1.1.1.1          # replies
+nslookup google.com   # Server: 2002:6c06:ea18:0:6ecd:d6ff:fe5c:8f64 -> No response from server
+nslookup google.com 192.168.1.187   # works
+nslookup google.com 192.168.1.1     # works
+```
+
+So the internet and both DNS servers were fine. Devices were asking an **IPv6 DNS server** that didn't answer. The address ends in `6ecd:d6ff:fe5c:8f64`: the `ff:fe` in the middle means it's built from a MAC address (6C:CD:D6:5C:8F:64, a NETGEAR prefix), and `2002:` is the kind of IPv6 address a NETGEAR router makes for itself with IPv6 on "Auto Detect".
+
+It was a **Nighthawk router** I had plugged into the network as a "bridge". It sent IPv6 router advertisements naming itself as the DNS server. Phones and Windows prefer IPv6 DNS, so they asked it and got nothing. Unplugging the Nighthawk and reconnecting the PC fixed it: `nslookup` answered from `192.168.1.187` again.
+
+**Lessons:**
+
+- Test in layers: router (`ping 192.168.1.1`), internet (`ping 1.1.1.1`), then DNS (`nslookup`). That splits "no internet" from "no DNS" in seconds.
+- `nslookup` shows which DNS server a device actually asks.
+- Any extra router on the network must be in **AP mode with IPv6 disabled**, or it can hand out its own settings to everyone. "Bridge mode" on NETGEAR means something else (joining another Wi-Fi network).
+- `ipconfig /renew` only refreshes IPv4. IPv6 DNS learned from router advertisements stays until the connection resets (unplug the cable or toggle Wi-Fi).
+
 ## What I Learned
 
 - On Fios, swapping routers is just moving the ONT cable. The new router got a public address straight away.
